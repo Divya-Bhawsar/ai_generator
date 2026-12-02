@@ -192,10 +192,13 @@ function ShowcaseVideoCard({ item }: { item: ShowcaseVideoItem }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
+  const [isMuted, setIsMuted] = useState(true);
+  const [isPinnedPlay, setIsPinnedPlay] = useState(false);
 
   function handleMouseEnter() {
     setIsHovered(true);
-    if (videoRef.current) {
+    if (videoRef.current && videoRef.current.paused) {
+      videoRef.current.muted = isMuted;
       videoRef.current
         .play()
         .then(() => setIsPlaying(true))
@@ -205,23 +208,43 @@ function ShowcaseVideoCard({ item }: { item: ShowcaseVideoItem }) {
 
   function handleMouseLeave() {
     setIsHovered(false);
-    if (videoRef.current) {
+    if (videoRef.current && !isPinnedPlay) {
       videoRef.current.pause();
       setIsPlaying(false);
     }
   }
 
   function togglePlay() {
-    if (!videoRef.current) return;
-    if (videoRef.current.paused) {
-      videoRef.current
+    const vid = videoRef.current;
+    if (!vid) return;
+
+    if (vid.paused || (vid.muted && !isPinnedPlay)) {
+      vid.muted = false;
+      setIsMuted(false);
+      setIsPinnedPlay(true);
+      vid
         .play()
         .then(() => setIsPlaying(true))
-        .catch(() => {});
+        .catch(() => {
+          // Fallback to muted playback if browser blocks unmuted play
+          vid.muted = true;
+          setIsMuted(true);
+          vid.play().then(() => setIsPlaying(true)).catch(() => {});
+        });
     } else {
-      videoRef.current.pause();
+      vid.pause();
       setIsPlaying(false);
+      setIsPinnedPlay(false);
     }
+  }
+
+  function toggleMute(e: React.MouseEvent) {
+    e.stopPropagation();
+    const vid = videoRef.current;
+    if (!vid) return;
+    const nextMuted = !vid.muted;
+    vid.muted = nextMuted;
+    setIsMuted(nextMuted);
   }
 
   return (
@@ -308,10 +331,13 @@ function ShowcaseVideoCard({ item }: { item: ShowcaseVideoItem }) {
           <video
             ref={videoRef}
             src={item.videoUrl}
-            muted
+            muted={isMuted}
             playsInline
-            preload="metadata"
+            preload="auto"
+            crossOrigin="anonymous"
             loop
+            onPlay={() => setIsPlaying(true)}
+            onPause={() => setIsPlaying(false)}
             style={{
               width: "100%",
               height: "100%",
@@ -354,7 +380,7 @@ function ShowcaseVideoCard({ item }: { item: ShowcaseVideoItem }) {
               }}
             >
               <span style={{ color: item.accent, fontSize: "0.95rem" }}>▶</span>
-              <span>Hover to Play</span>
+              <span>Click or Hover to Play</span>
             </div>
           </div>
 
@@ -426,37 +452,62 @@ function ShowcaseVideoCard({ item }: { item: ShowcaseVideoItem }) {
             9:16 Vertical Reel
           </span>
 
-          {/* Bottom-Right Live Indicator when playing */}
+          {/* Bottom-Right Sound Toggle & Live Indicator when playing */}
           {isPlaying && (
-            <span
+            <div
               style={{
                 position: "absolute",
                 bottom: "10px",
                 right: "10px",
-                fontSize: "0.625rem",
-                fontWeight: 800,
-                background: "#10B981",
-                color: "#FFFFFF",
-                padding: "0.18rem 0.45rem",
-                borderRadius: "5px",
-                boxShadow: "0 2px 8px rgba(16, 185, 129, 0.4)",
                 display: "inline-flex",
                 alignItems: "center",
-                gap: "0.3rem",
+                gap: "0.35rem",
                 zIndex: 15,
               }}
             >
+              <button
+                type="button"
+                onClick={toggleMute}
+                style={{
+                  fontSize: "0.625rem",
+                  fontWeight: 800,
+                  background: "rgba(15, 23, 42, 0.85)",
+                  color: "#FFFFFF",
+                  padding: "0.18rem 0.45rem",
+                  borderRadius: "5px",
+                  border: "1px solid rgba(255, 255, 255, 0.2)",
+                  cursor: "pointer",
+                }}
+                title={isMuted ? "Unmute audio" : "Mute audio"}
+              >
+                {isMuted ? "🔇 Tap for Sound" : "🔊 Sound On"}
+              </button>
               <span
                 style={{
-                  width: "5px",
-                  height: "5px",
-                  borderRadius: "50%",
-                  background: "#FFFFFF",
-                  display: "inline-block",
+                  fontSize: "0.625rem",
+                  fontWeight: 800,
+                  background: "#10B981",
+                  color: "#FFFFFF",
+                  padding: "0.18rem 0.45rem",
+                  borderRadius: "5px",
+                  boxShadow: "0 2px 8px rgba(16, 185, 129, 0.4)",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "0.3rem",
                 }}
-              />
-              <span>PLAYING</span>
-            </span>
+              >
+                <span
+                  style={{
+                    width: "5px",
+                    height: "5px",
+                    borderRadius: "50%",
+                    background: "#FFFFFF",
+                    display: "inline-block",
+                  }}
+                />
+                <span>PLAYING</span>
+              </span>
+            </div>
           )}
         </div>
       </div>
@@ -1112,6 +1163,8 @@ export default function HomePage() {
                     src="https://44xgka6rf2kjjxpm.public.blob.vercel-storage.com/videos/test_binary_search_remotion.mp4"
                     controls
                     playsInline
+                    preload="metadata"
+                    crossOrigin="anonymous"
                     style={{ width: "100%", height: "100%", objectFit: "cover" }}
                   />
                 </div>
