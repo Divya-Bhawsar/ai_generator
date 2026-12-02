@@ -5,6 +5,7 @@ import { execFile } from "child_process";
 import { promisify } from "util";
 import { bundle } from "@remotion/bundler";
 import { selectComposition, renderMedia } from "@remotion/renderer";
+import { put } from "@vercel/blob";
 import { synthesizeSceneAudio } from "./tts";
 import { compileTimeline, type SpeechResult } from "./timing";
 import type { Timeline } from "./remotion/contracts";
@@ -250,7 +251,35 @@ export async function runRemotionRenderJob(params: RenderJobParams): Promise<str
     );
 
     const durationSeconds = timeline.frames / 30;
-    const publicUrl = `/videos/${projectId}.mp4`;
+    let publicUrl = `/videos/${projectId}.mp4`;
+
+    // 6. Upload rendered MP4 to Vercel Blob if configured so Vercel & Instagram can stream it
+    const blobToken = (process.env.BLOB_READ_WRITE_TOKEN || "").trim();
+    if (blobToken && !blobToken.includes("*") && fs.existsSync(outputMp4Path)) {
+      try {
+        updateRenderStatus(statusFilePath, {
+          status: "rendering",
+          progress: 98,
+          stage: "Uploading rendered video to cloud storage...",
+        });
+        const blob = await put(
+          `videos/${projectId}.mp4`,
+          fs.createReadStream(outputMp4Path),
+          {
+            access: "public",
+            allowOverwrite: true,
+            contentType: "video/mp4",
+            multipart: true,
+          }
+        );
+        publicUrl = blob.url;
+      } catch (blobErr) {
+        console.warn(
+          "Vercel Blob upload failed; falling back to local /videos/ path:",
+          blobErr
+        );
+      }
+    }
 
     updateRenderStatus(statusFilePath, {
       status: "ready",

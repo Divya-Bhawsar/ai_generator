@@ -147,7 +147,7 @@ const SHOWCASE_TRIO: ShowcaseVideoItem[] = [
     title: "Computer Memory Hierarchy",
     topic: "Registers vs L1/L2 Cache vs RAM vs NVMe SSD: Latency and bandwidth bottlenecks explained visually.",
     prompt: "Computer Memory: Registers vs L1/L2 Cache vs RAM vs SSD",
-    videoUrl: "/videos/6ae8a6752f03352ee47aeafd.mp4",
+    videoUrl: "https://44xgka6rf2kjjxpm.public.blob.vercel-storage.com/videos/6ae8a6752f03352ee47aeafd.mp4",
     duration: "58s",
     voice: "Madhur (Hinglish 🇮🇳)",
     accent: "#4F46E5",
@@ -162,7 +162,7 @@ const SHOWCASE_TRIO: ShowcaseVideoItem[] = [
     title: "Science of Besan Ladoo",
     topic: "The molecular chemistry behind roasting chickpea flour: Maillard reactions and the lipid matrix.",
     prompt: "Molecular food chemistry of Besan Ladoo: Maillard reaction and ghee",
-    videoUrl: "/videos/6ae626b3333adce4e02df89d.mp4",
+    videoUrl: "https://44xgka6rf2kjjxpm.public.blob.vercel-storage.com/videos/6ae626b3333adce4e02df89d.mp4",
     duration: "64s",
     voice: "Swara (Hinglish 🇮🇳)",
     accent: "#D97706",
@@ -177,7 +177,7 @@ const SHOWCASE_TRIO: ShowcaseVideoItem[] = [
     title: "Binary Search in O(log n)",
     topic: "Why checking the middle element halves the search space and effortlessly scales to billions of items.",
     prompt: "How Binary Search cuts search time from O(N) to O(log n)",
-    videoUrl: "/videos/test_binary_search_remotion.mp4",
+    videoUrl: "https://44xgka6rf2kjjxpm.public.blob.vercel-storage.com/videos/test_binary_search_remotion.mp4",
     duration: "48s",
     voice: "Christopher (English 🇺🇸)",
     accent: "#059669",
@@ -1109,7 +1109,7 @@ export default function HomePage() {
                   }}
                 >
                   <video
-                    src="/videos/test_binary_search_remotion.mp4"
+                    src="https://44xgka6rf2kjjxpm.public.blob.vercel-storage.com/videos/test_binary_search_remotion.mp4"
                     controls
                     playsInline
                     style={{ width: "100%", height: "100%", objectFit: "cover" }}

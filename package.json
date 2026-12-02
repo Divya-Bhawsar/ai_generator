@@ -11,6 +11,7 @@
     "@fontsource/dm-sans": "^5.2.6",
     "@remotion/bundler": "^4.0.529",
     "@remotion/renderer": "^4.0.529",
+    "@vercel/blob": "^2.9.0",
     "bcryptjs": "^3.0.3",
     "jose": "^6.2.14",
     "mongodb": "^7.8.0",

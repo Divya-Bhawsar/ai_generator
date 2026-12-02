@@ -42,7 +42,7 @@ export const FEATURED_REELS: ReelItem[] = [
     projectId: "6ae8a6752f03352ee47aeafd",
     title: "Computer Memory Architecture Explained",
     topic: "Computer Memory Architecture: Registers vs RAM vs SSD",
-    videoUrl: "/videos/6ae8a6752f03352ee47aeafd.mp4",
+    videoUrl: "https://44xgka6rf2kjjxpm.public.blob.vercel-storage.com/videos/6ae8a6752f03352ee47aeafd.mp4",
     posterUrl: "/renders/preview_frame_01.jpg",
     creator: {
       name: "Vidya Tech",
@@ -95,7 +95,7 @@ export const FEATURED_REELS: ReelItem[] = [
     projectId: "6ae626b3333adce4e02df89d",
     title: "The Magic Science of Besan Ladoo",
     topic: "Chemistry & Physics of Roasting Besan Ladoo",
-    videoUrl: "/videos/6ae626b3333adce4e02df89d.mp4",
+    videoUrl: "https://44xgka6rf2kjjxpm.public.blob.vercel-storage.com/videos/6ae626b3333adce4e02df89d.mp4",
     creator: {
       name: "Science Rasoi",
       username: "science.foodlab",
@@ -154,7 +154,7 @@ export const FEATURED_REELS: ReelItem[] = [
     projectId: "test_binary_search_remotion",
     title: "How Binary Search Cuts Time in Half",
     topic: "Binary Search Algorithm in O(log n)",
-    videoUrl: "/videos/test_binary_search_remotion.mp4",
+    videoUrl: "https://44xgka6rf2kjjxpm.public.blob.vercel-storage.com/videos/test_binary_search_remotion.mp4",
     creator: {
       name: "AlgoNinja",
       username: "algoninja.dsa",
@@ -206,7 +206,7 @@ export const FEATURED_REELS: ReelItem[] = [
     projectId: "test_airplane_flight_remotion",
     title: "Why Airplane Wings Have Curved Tips",
     topic: "Aerodynamics: Winglets and Induced Drag",
-    videoUrl: "/videos/test_airplane_flight_remotion.mp4",
+    videoUrl: "https://44xgka6rf2kjjxpm.public.blob.vercel-storage.com/videos/test_airplane_flight_remotion.mp4",
     creator: {
       name: "AeroPhysics",
       username: "aero.explained",
@@ -251,7 +251,7 @@ export const FEATURED_REELS: ReelItem[] = [
     projectId: "6ae6164d333adce4e02df893",
     title: "Cracking LeetCode Like a Puzzle",
     topic: "Mental Models for Coding Interviews",
-    videoUrl: "/videos/6ae6164d333adce4e02df893.mp4",
+    videoUrl: "https://44xgka6rf2kjjxpm.public.blob.vercel-storage.com/videos/6ae6164d333adce4e02df893.mp4",
     creator: {
       name: "Divya Code",
       username: "divya.dev",
