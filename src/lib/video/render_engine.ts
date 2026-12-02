@@ -230,7 +230,7 @@ export async function runRemotionRenderJob(params: RenderJobParams): Promise<str
       imageFormat: "jpeg",
       jpegQuality: 88,
       x264Preset: "veryfast",
-      hardwareAcceleration: "if-possible",
+      hardwareAcceleration: os.platform() === "darwin" ? "if-possible" : "disable",
       chromiumOptions: {
         gl: os.platform() === "darwin" ? "angle" : "swiftshader",
       },
