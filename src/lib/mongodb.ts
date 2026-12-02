@@ -2,6 +2,9 @@ import { MongoClient, Db } from "mongodb";
 
 export function getNormalizedUri(): string {
   let raw = (process.env.MONGODB_URI || "").trim();
+  if (raw.startsWith("MONGODB_URI=")) {
+    raw = raw.slice("MONGODB_URI=".length).trim();
+  }
   // Strip outer quotes if present (e.g. "mongodb+srv://..." or 'mongodb+srv://...')
   if (
     (raw.startsWith('"') && raw.endsWith('"')) ||

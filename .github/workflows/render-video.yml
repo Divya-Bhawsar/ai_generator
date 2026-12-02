@@ -44,11 +44,17 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "22"
           cache: "npm"
 
       - name: Install Node dependencies
         run: npm ci --prefer-offline --no-audit
+
+      - name: Cache Remotion Headless Browser
+        uses: actions/cache@v4
+        with:
+          path: node_modules/.remotion
+          key: remotion-browser-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
 
       - name: Setup Python
         uses: actions/setup-python@v5
