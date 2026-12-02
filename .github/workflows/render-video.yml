@@ -1,0 +1,105 @@
+name: Cloud Video Render Worker
+
+on:
+  workflow_dispatch:
+    inputs:
+      project_id:
+        description: "MongoDB Project ID"
+        required: true
+        type: string
+      owner_id:
+        description: "Project Owner User ID"
+        required: true
+        type: string
+      voice_id:
+        description: "Voice ID"
+        required: false
+        default: "Q1NHvGuV9SzxtiSnVDEH"
+        type: string
+      voice_name:
+        description: "Voice Name"
+        required: false
+        default: "viraj"
+        type: string
+      music_id:
+        description: "Music ID"
+        required: false
+        default: "lofi"
+        type: string
+      aspect_ratio:
+        description: "Aspect Ratio (9:16, 16:9, 1:1)"
+        required: false
+        default: "9:16"
+        type: string
+
+jobs:
+  render-video:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      - name: Install Node dependencies
+        run: npm ci --prefer-offline --no-audit
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install edge-tts
+        run: pip install --quiet edge-tts
+
+      - name: Ensure FFmpeg & Headless Browser
+        run: |
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            sudo apt-get update && sudo apt-get install -y ffmpeg
+          fi
+          if ! command -v google-chrome >/dev/null 2>&1 && ! command -v chromium >/dev/null 2>&1 && ! command -v chromium-browser >/dev/null 2>&1; then
+            npx remotion browser ensure
+          fi
+
+      - name: Render Video & Upload to Vercel Blob
+        env:
+          MONGODB_URI: ${{ secrets.MONGODB_URI }}
+          MONGODB_DB: ${{ secrets.MONGODB_DB }}
+          BLOB_READ_WRITE_TOKEN: ${{ secrets.BLOB_READ_WRITE_TOKEN }}
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+          REQUIRE_BLOB_UPLOAD: "true"
+          PROJECT_ID: ${{ inputs.project_id }}
+          OWNER_ID: ${{ inputs.owner_id }}
+          VOICE_ID: ${{ inputs.voice_id }}
+          VOICE_NAME: ${{ inputs.voice_name }}
+          MUSIC_ID: ${{ inputs.music_id }}
+          ASPECT_RATIO: ${{ inputs.aspect_ratio }}
+        run: |
+          ./node_modules/.bin/tsx src/lib/video/run_render.ts \
+            --from-db \
+            --project-id "$PROJECT_ID" \
+            --owner-id "$OWNER_ID" \
+            --voice-id "$VOICE_ID" \
+            --voice-name "$VOICE_NAME" \
+            --music-id "$MUSIC_ID" \
+            --aspect-ratio "$ASPECT_RATIO"
+
+      - name: Mark Project Failed on Worker Crash
+        if: failure()
+        env:
+          MONGODB_URI: ${{ secrets.MONGODB_URI }}
+          MONGODB_DB: ${{ secrets.MONGODB_DB }}
+          PROJECT_ID: ${{ inputs.project_id }}
+          OWNER_ID: ${{ inputs.owner_id }}
+        run: |
+          ./node_modules/.bin/tsx src/lib/video/run_render.ts \
+            --mark-failed \
+            --project-id "$PROJECT_ID" \
+            --owner-id "$OWNER_ID" \
+            --error "Cloud render job failed on GitHub Actions. Check Actions logs and verify MONGODB_URI / BLOB_READ_WRITE_TOKEN secrets."

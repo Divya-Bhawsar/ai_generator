@@ -35,6 +35,9 @@ export interface ProjectRecord {
   aspectRatio?: "9:16" | "16:9" | "1:1";
   videoUrl?: string;
   durationSeconds?: number;
+  renderProgress?: number;
+  renderStage?: string;
+  renderError?: string;
   socialPackage?: SocialPackage;
   createdAt: Date;
   updatedAt: Date;
@@ -209,8 +212,12 @@ export async function getProjectById(
           currentVersion: projectDoc.currentVersion || 1,
           voiceId: projectDoc.voiceId,
           voiceName: projectDoc.voiceName,
+          aspectRatio: projectDoc.aspectRatio,
           videoUrl: projectDoc.videoUrl,
           durationSeconds: projectDoc.durationSeconds,
+          renderProgress: projectDoc.renderProgress,
+          renderStage: projectDoc.renderStage,
+          renderError: projectDoc.renderError,
           createdAt: projectDoc.createdAt,
           updatedAt: projectDoc.updatedAt,
         };

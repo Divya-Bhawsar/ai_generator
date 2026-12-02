@@ -11,7 +11,35 @@ import { compileTimeline, type SpeechResult } from "./timing";
 import type { Timeline } from "./remotion/contracts";
 
 const execFileAsync = promisify(execFile);
-const CHROME_PATH = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+
+function resolveChromeExecutable(): string | undefined {
+  const candidates = [
+    process.env.CHROME_PATH,
+    process.env.PUPPETEER_EXECUTABLE_PATH,
+    process.env.REMOTION_CHROME_EXECUTABLE,
+    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+    "/usr/bin/google-chrome",
+    "/usr/bin/google-chrome-stable",
+    "/usr/bin/chromium",
+    "/usr/bin/chromium-browser",
+  ];
+  for (const candidate of candidates) {
+    if (candidate && fs.existsSync(candidate)) {
+      return candidate;
+    }
+  }
+  return undefined;
+}
+
+export interface RenderStatusPayload {
+  status: string;
+  progress: number;
+  stage: string;
+  videoUrl?: string;
+  duration?: number;
+  aspectRatio?: string;
+  error?: string;
+}
 
 export interface RenderJobParams {
   projectId: string;
@@ -26,19 +54,12 @@ export interface RenderJobParams {
   outputMp4Path: string;
   statusFilePath: string;
   apiKey?: string;
+  onStatus?: (data: RenderStatusPayload) => void | Promise<void>;
 }
 
 export function updateRenderStatus(
   statusPath: string,
-  data: {
-    status: string;
-    progress: number;
-    stage: string;
-    videoUrl?: string;
-    duration?: number;
-    aspectRatio?: string;
-    error?: string;
-  }
+  data: RenderStatusPayload
 ) {
   try {
     fs.mkdirSync(path.dirname(statusPath), { recursive: true });
@@ -75,7 +96,19 @@ export async function runRemotionRenderJob(params: RenderJobParams): Promise<str
     outputMp4Path,
     statusFilePath,
     apiKey = process.env.ELEVENLABS_API_KEY || "",
+    onStatus,
   } = params;
+
+  const reportStatus = async (data: RenderStatusPayload) => {
+    updateRenderStatus(statusFilePath, data);
+    if (onStatus) {
+      try {
+        await onStatus(data);
+      } catch (cbErr) {
+        console.warn("onStatus callback error:", cbErr);
+      }
+    }
+  };
 
   const projectDir = path.join(process.cwd(), "public", "renders", projectId);
   const audioDir = path.join(projectDir, "audio");
@@ -85,7 +118,7 @@ export async function runRemotionRenderJob(params: RenderJobParams): Promise<str
   fs.mkdirSync(path.dirname(outputMp4Path), { recursive: true });
 
   try {
-    updateRenderStatus(statusFilePath, {
+    await reportStatus({
       status: "rendering",
       progress: 5,
       stage: `Synthesizing neural voiceover (${voiceName})...`,
@@ -95,7 +128,7 @@ export async function runRemotionRenderJob(params: RenderJobParams): Promise<str
     const speechMap: Record<string, SpeechResult> = {};
     const rawScenes = storyboard.scenes || [];
 
-    updateRenderStatus(statusFilePath, {
+    await reportStatus({
       status: "rendering",
       progress: 10,
       stage: `Synthesizing neural voiceover in parallel (${voiceName})...`,
@@ -122,7 +155,7 @@ export async function runRemotionRenderJob(params: RenderJobParams): Promise<str
     }
 
     // 2. Compile Timeline with precise cue frames
-    updateRenderStatus(statusFilePath, {
+    await reportStatus({
       status: "rendering",
       progress: 30,
       stage: "Compiling kinetic timeline and audio cues...",
@@ -142,7 +175,7 @@ export async function runRemotionRenderJob(params: RenderJobParams): Promise<str
     );
 
     // 3. Bundle Remotion Composition
-    updateRenderStatus(statusFilePath, {
+    await reportStatus({
       status: "rendering",
       progress: 38,
       stage: "Bundling React motion graphics engine...",
@@ -155,7 +188,7 @@ export async function runRemotionRenderJob(params: RenderJobParams): Promise<str
       enableCaching: true,
     });
 
-    const browserExecutable = fs.existsSync(CHROME_PATH) ? CHROME_PATH : undefined;
+    const browserExecutable = resolveChromeExecutable();
     const inputProps = { timeline };
 
     const composition = await selectComposition({
@@ -177,7 +210,7 @@ export async function runRemotionRenderJob(params: RenderJobParams): Promise<str
     };
     const resLabel = resolutionMap[aspectRatio] || "1080x1920";
 
-    updateRenderStatus(statusFilePath, {
+    await reportStatus({
       status: "rendering",
       progress: 45,
       stage: `Rendering ${resLabel} 30fps MP4 (Turbo Mode on ${renderConcurrency} workers)...`,
@@ -199,14 +232,14 @@ export async function runRemotionRenderJob(params: RenderJobParams): Promise<str
       x264Preset: "veryfast",
       hardwareAcceleration: "if-possible",
       chromiumOptions: {
-        gl: "angle",
+        gl: os.platform() === "darwin" ? "angle" : "swiftshader",
       },
       outputLocation: tempPartialMp4,
       concurrency: renderConcurrency,
       videoBitrate: "4.5M",
       onProgress: ({ progress }) => {
         const renderProgress = Math.round(45 + progress * 50);
-        updateRenderStatus(statusFilePath, {
+        void reportStatus({
           status: "rendering",
           progress: renderProgress,
           stage: `Rendering motion graphics frames (${Math.round(progress * 100)}%)...`,
@@ -220,7 +253,7 @@ export async function runRemotionRenderJob(params: RenderJobParams): Promise<str
     }
 
     // 5. Fast Scene Preview Stills Extraction via ffmpeg
-    updateRenderStatus(statusFilePath, {
+    await reportStatus({
       status: "rendering",
       progress: 96,
       stage: "Extracting high-resolution scene thumbnails...",
@@ -252,12 +285,15 @@ export async function runRemotionRenderJob(params: RenderJobParams): Promise<str
 
     const durationSeconds = timeline.frames / 30;
     let publicUrl = `/videos/${projectId}.mp4`;
+    const requireBlobUpload =
+      process.env.REQUIRE_BLOB_UPLOAD === "true" ||
+      process.env.GITHUB_ACTIONS === "true";
 
     // 6. Upload rendered MP4 to Vercel Blob if configured so Vercel & Instagram can stream it
     const blobToken = (process.env.BLOB_READ_WRITE_TOKEN || "").trim();
     if (blobToken && !blobToken.includes("*") && fs.existsSync(outputMp4Path)) {
       try {
-        updateRenderStatus(statusFilePath, {
+        await reportStatus({
           status: "rendering",
           progress: 98,
           stage: "Uploading rendered video to cloud storage...",
@@ -274,14 +310,25 @@ export async function runRemotionRenderJob(params: RenderJobParams): Promise<str
         );
         publicUrl = blob.url;
       } catch (blobErr) {
+        if (requireBlobUpload) {
+          throw new Error(
+            `Vercel Blob upload failed in cloud worker: ${
+              blobErr instanceof Error ? blobErr.message : String(blobErr)
+            }`
+          );
+        }
         console.warn(
           "Vercel Blob upload failed; falling back to local /videos/ path:",
           blobErr
         );
       }
+    } else if (requireBlobUpload) {
+      throw new Error(
+        "BLOB_READ_WRITE_TOKEN secret is missing in GitHub Actions repository secrets."
+      );
     }
 
-    updateRenderStatus(statusFilePath, {
+    await reportStatus({
       status: "ready",
       progress: 100,
       stage: "Ready for playback",
@@ -294,7 +341,7 @@ export async function runRemotionRenderJob(params: RenderJobParams): Promise<str
   } catch (err: unknown) {
     const errorMsg = err instanceof Error ? err.message : String(err);
     console.error("Remotion render failed:", err);
-    updateRenderStatus(statusFilePath, {
+    await reportStatus({
       status: "failed",
       progress: 0,
       stage: "Render failed",
