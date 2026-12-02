@@ -1,7 +1,7 @@
 import { MongoClient, Db } from "mongodb";
 
 export function getNormalizedUri(): string {
-  let raw = (process.env.MONGODB_URI || "").trim();
+  let raw = (process.env.MONGODB_URI || "").replace(/[\r\n]/g, "").trim();
   if (raw.startsWith("MONGODB_URI=")) {
     raw = raw.slice("MONGODB_URI=".length).trim();
   }
@@ -20,7 +20,20 @@ export function getNormalizedUri(): string {
   return raw;
 }
 
-const defaultDbName = process.env.MONGODB_DB || "vidyamotion";
+export function getNormalizedDbName(customDbName?: string): string {
+  let raw = (customDbName || process.env.MONGODB_DB || "vidyamotion").trim();
+  if (raw.startsWith("MONGODB_DB=")) {
+    raw = raw.slice("MONGODB_DB=".length).trim();
+  }
+  if (
+    (raw.startsWith('"') && raw.endsWith('"')) ||
+    (raw.startsWith("'") && raw.endsWith("'"))
+  ) {
+    raw = raw.slice(1, -1).trim();
+  }
+  const cleaned = raw.replace(/[\s\r\n]+/g, "");
+  return cleaned || "vidyamotion";
+}
 
 let clientPromise: Promise<MongoClient> | null = null;
 
@@ -65,6 +78,6 @@ export async function getDatabase(customDbName?: string): Promise<Db | null> {
   if (!connectedClient) {
     return null;
   }
-  const targetDb = customDbName || defaultDbName;
+  const targetDb = getNormalizedDbName(customDbName);
   return connectedClient.db(targetDb);
 }

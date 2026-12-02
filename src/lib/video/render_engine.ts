@@ -95,7 +95,7 @@ export async function runRemotionRenderJob(params: RenderJobParams): Promise<str
     aspectRatio = "9:16",
     outputMp4Path,
     statusFilePath,
-    apiKey = process.env.ELEVENLABS_API_KEY || "",
+    apiKey = (process.env.ELEVENLABS_API_KEY || "").trim(),
     onStatus,
   } = params;
 
@@ -290,7 +290,11 @@ export async function runRemotionRenderJob(params: RenderJobParams): Promise<str
       process.env.GITHUB_ACTIONS === "true";
 
     // 6. Upload rendered MP4 to Vercel Blob if configured so Vercel & Instagram can stream it
-    const blobToken = (process.env.BLOB_READ_WRITE_TOKEN || "").trim();
+    let blobToken = (process.env.BLOB_READ_WRITE_TOKEN || "").trim();
+    if (blobToken.startsWith("BLOB_READ_WRITE_TOKEN=")) {
+      blobToken = blobToken.slice("BLOB_READ_WRITE_TOKEN=".length).trim();
+    }
+    blobToken = blobToken.replace(/^["']|["']$/g, "").replace(/[\s\r\n]+/g, "");
     if (blobToken && !blobToken.includes("*") && fs.existsSync(outputMp4Path)) {
       try {
         await reportStatus({
@@ -306,6 +310,7 @@ export async function runRemotionRenderJob(params: RenderJobParams): Promise<str
             allowOverwrite: true,
             contentType: "video/mp4",
             multipart: true,
+            token: blobToken,
           }
         );
         publicUrl = blob.url;
